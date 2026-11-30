@@ -4,6 +4,13 @@
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const bar = (pct) => `<div class="inst-bar"><i class="${pct > 85 ? 'hot' : pct > 60 ? 'warm' : ''}" style="width:${Math.min(100, Math.max(0, pct)).toFixed(0)}%"></i></div>`;
 
+  // backends: [{ name, dot, label }] of a proxy; undefined for other instances
+  function backends(list) {
+    if (!list) return '';
+    const rows = list.map((b) => `<span class="inst-backend" title="${esc(b.label)}"><span class="dot ${b.dot}"></span><span data-no-i18n>${esc(b.name)}</span></span>`).join('');
+    return `<div class="inst-backends"><span class="inst-backends-title">Servers</span>${rows || '<span class="inst-backends-title">none linked</span>'}</div>`;
+  }
+
   function card(i, hostMemMB) {
     const L = MeowLoaders.info(i.loader || 'vanilla');
     const name = esc(i.name);
@@ -31,6 +38,7 @@
       <span class="inst-pill"><span class="dot ${i.pill.dot}"></span>${esc(i.pill.label)}</span>
     </div>
     <div class="inst-meta"><span>Port <b>${i.port || '-'}</b></span></div>
+    ${backends(i.backends)}
     ${usage}
     ${i.error ? `<div class="inst-err">${esc(i.error)}</div>` : ''}
     <div class="inst-actions">${actions}</div>

@@ -1062,7 +1062,9 @@
   "Installed and always on. It cannot be disabled while it is installed.": "Installiert und immer an. Solange sie installiert ist, kann sie nicht deaktiviert werden.",
   "Category": "Kategorie",
   "Servers with the same category are grouped. Leave empty to remove it.": "Server mit derselben Kategorie werden gruppiert. Leer lassen, um sie zu entfernen.",
-  "Uncategorized": "Ohne Kategorie"
+  "Uncategorized": "Ohne Kategorie",
+  "none linked": "keine verknüpft",
+  "ready": "bereit"
  },
  "patterns": [
   [

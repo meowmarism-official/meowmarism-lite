@@ -459,7 +459,10 @@
   "Category": "Catégorie",
   "Servers with the same category are grouped. Leave empty to remove it.": "Les serveurs de même catégorie sont regroupés. Laisser vide pour la retirer.",
   "Uncategorized": "Sans catégorie",
-  "Could not save": "Enregistrement impossible"
+  "Could not save": "Enregistrement impossible",
+  "Servers": "Serveurs",
+  "none linked": "aucun lié",
+  "ready": "prêt"
  },
  "patterns": [
   [

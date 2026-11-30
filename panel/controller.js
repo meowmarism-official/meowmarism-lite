@@ -777,6 +777,17 @@ const api = require('./api').createApi({
   },
 });
 api.start();
+// Adds the linked server names to every proxy, limited to the instances in the list.
+function withBackends(list) {
+  return list.map((i) => {
+    if (i.loader !== 'velocity') return i;
+    try {
+      const visible = new Set(list.map((x) => x.name));
+      const linked = proxyNetwork.describe(i.dir, loadInstances().filter((x) => x.id !== i.id)).backends.filter((b) => b.linked && visible.has(b.name));
+      return { ...i, backends: linked.map((b) => b.name) };
+    } catch (_) { return i; }
+  });
+}
 function instanceAutoStarts(inst) {
   try { return JSON.parse(fs.readFileSync(path.join(inst.dir, 'panel-config.json'), 'utf8')).autoStart === true; }
   catch (_) { return false; }
@@ -1434,7 +1445,7 @@ const server = http.createServer(async (req, res) => {
         rssMB: status.stats?.server?.rssMB ?? null,
         crash: erroredOut ? status.crash : null,
       };
-    })).then((list) => sendJson(res, 200, { instances: list, createInProgress: instanceCreateInProgress, canCreate: canPanel(req, 'create'), hostMemMB: Math.round(os.totalmem() / 1048576) }));
+    })).then((list) => sendJson(res, 200, { instances: withBackends(list), createInProgress: instanceCreateInProgress, canCreate: canPanel(req, 'create'), hostMemMB: Math.round(os.totalmem() / 1048576) }));
     return;
   }
 

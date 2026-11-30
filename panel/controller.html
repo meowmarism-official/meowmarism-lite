@@ -187,8 +187,16 @@ function healthLabel(i) {
 }
 
 let hostMemMB = 0;
-function instCard(i) {
+function backendStates(i, all) {
+  if (!i.backends) return undefined;
+  return i.backends.map((name) => {
+    const b = all.find((x) => x.name === name);
+    return { name, dot: b ? healthDot(b) : 'off', label: b ? healthLabel(b) : 'stopped' };
+  });
+}
+function instCard(i, _n, all) {
   return {
+    backends: backendStates(i, all),
     name: i.name, loader: i.loader, loaderVersion: i.loaderVersion, mcVersion: i.mcVersion, port: i.port, running: i.running,
     pill: { dot: healthDot(i), label: healthLabel(i) }, cpuPercent: i.cpuPercent, rssMB: i.rssMB,
     error: i.health === 'error' && i.crash?.reason ? i.crash.reason : '',
@@ -201,7 +209,7 @@ async function loadInstances() {
   const data = await r.json();
   $('openWizard').style.display = data.canCreate ? '' : 'none';
   hostMemMB = data.hostMemMB || 0;
-  MeowInstances.render($('instGrid'), $('instSummary'), data.instances.map(instCard), hostMemMB, 'No instances yet - create your first server with the + button.');
+  MeowInstances.render($('instGrid'), $('instSummary'), data.instances.map((i) => instCard(i, 0, data.instances)), hostMemMB, 'No instances yet - create your first server with the + button.');
 }
 
 document.addEventListener('click', async (e) => {

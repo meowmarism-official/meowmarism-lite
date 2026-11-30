@@ -1,7 +1,7 @@
 // Network page of a proxy instance: which servers are behind it, where players join first, forced hosts.
 // cfg: { el, t, esc, toast, load(), save({ servers, tryOrder, forcedHosts }) -> { changed, proxyChanged, errors },
 //        templates?: { list() -> { templates }, remove(name), add({ template, name, entry }), creation() -> build log with link } }
-// state: { ready, port, backends: [{ name, loader, mcVersion, port, linked, supported, reason, outOfSync }], tryOrder, forcedHosts }
+// state: { ready, port, backends: [{ name, loader, mcVersion, port, linked, supported, reason, outOfSync, status?: { dot, label } }], tryOrder, forcedHosts }
 (function () {
   function mount(cfg) {
     const { t, esc, toast } = cfg;
@@ -31,8 +31,9 @@
     function backendRow(b) {
       const on = draft.linked.has(b.name);
       const note = !b.supported ? `<span class="net-note bad">${esc(t(b.reason))}</span>` : (b.outOfSync ? `<span class="net-note warn">${esc(t('The port changed, apply to update the proxy.'))}</span>` : '');
+      const status = b.status ? `<span class="net-status"><span class="dot ${b.status.dot}"></span>${esc(t(b.status.label))}</span>` : '';
       return `<label class="net-row${b.supported ? '' : ' off'}"><input type="checkbox" data-link="${esc(b.name)}" ${on ? 'checked' : ''} ${b.supported ? '' : 'disabled'}>
-        <span class="net-name"><strong>${esc(b.name)}</strong><span class="card-meta">${esc(b.loader)} ${esc(b.mcVersion || '')} · ${t('port')} ${b.port}</span></span>${note}</label>`;
+        <span class="net-name"><strong>${esc(b.name)}</strong><span class="card-meta">${esc(b.loader)} ${esc(b.mcVersion || '')} · ${t('port')} ${b.port}</span></span>${status}${note}</label>`;
     }
 
     function hostRow(h, i, names) {

@@ -459,7 +459,10 @@
   "Category": "Categoría",
   "Servers with the same category are grouped. Leave empty to remove it.": "Los servidores con la misma categoría se agrupan. Déjalo vacío para quitarla.",
   "Uncategorized": "Sin categoría",
-  "Could not save": "No se pudo guardar"
+  "Could not save": "No se pudo guardar",
+  "Servers": "Servidores",
+  "none linked": "ninguno enlazado",
+  "ready": "listo"
  },
  "patterns": [
   [

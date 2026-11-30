@@ -90,7 +90,17 @@ async function loadAutomation() { loadStartup(); return AUTOMATION.load(); }
 // --- Network (proxy instances) ---
 const NETWORK = MeowNetwork.mount({
   el: $('networkRoot'),
-  load: async () => (await fetch(`${location.origin}/_meta/api/proxy/${encodeURIComponent(INST_NAME)}`, { cache: 'no-store' })).json(),
+  load: async () => {
+    const get = async (p) => (await fetch(`${location.origin}/_meta${p}`, { cache: 'no-store' })).json();
+    const state = await get(`/api/proxy/${encodeURIComponent(INST_NAME)}`);
+    const list = (await get('/api/instances').catch(() => ({}))).instances || [];
+    const dots = { running: 'on', ready: 'on', error: 'err', stopped: 'off', 'panel-off': 'off' };
+    for (const b of state.backends || []) {
+      const health = (list.find((i) => i.name === b.name) || {}).health;
+      if (health) b.status = { dot: dots[health] || 'mid', label: health === 'panel-off' ? 'panel not started' : health };
+    }
+    return state;
+  },
   save: async (body) => {
     const r = await fetch(`${location.origin}/_meta/api/proxy/${encodeURIComponent(INST_NAME)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await r.json().catch(() => ({}));
