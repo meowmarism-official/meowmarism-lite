@@ -1,7 +1,9 @@
 // The managed MariaDB: the panel downloads it (or uses the system one), runs it on localhost only and talks to it
 // through its command line client. One shared root account stays inside the panel; every database gets its own user.
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const zlib = require('zlib');
 const { spawn } = require('child_process');
 const sql = require('../core/modules/db-sql');
 
@@ -36,6 +38,9 @@ function pickRelease(meta) {
   return null;
 }
 
+// InnoDB cache in MB; hosts with plenty of memory get a larger one.
+const bufferPoolMb = (totalBytes, override) => Math.round(Number(override)) >= 64 ? Math.round(Number(override)) : (totalBytes >= 15 * 1024 ** 3 ? 512 : 128);
+
 // deps: { dataRoot, credsFile, port?, pathEnv?, log(text), download(url, file), extract(archive, dir), getText(url), sha256(file), platform?, arch? }
 function createMariaDb(deps) {
   const { dataRoot, credsFile, log } = deps;
@@ -54,6 +59,7 @@ function createMariaDb(deps) {
       server: firstExisting([path.join(serverDir, 'bin', `mariadbd${EXE}`)]),
       client: firstExisting([path.join(serverDir, 'bin', `mariadb${EXE}`), path.join(serverDir, 'bin', `mysql${EXE}`)]),
       installDb: firstExisting([path.join(serverDir, 'scripts', 'mariadb-install-db'), path.join(serverDir, 'bin', `mariadb-install-db${EXE}`)]),
+      dump: firstExisting([path.join(serverDir, 'bin', `mariadb-dump${EXE}`), path.join(serverDir, 'bin', `mysqldump${EXE}`)]),
     };
     if (own.server && own.client && own.installDb) return { ...own, source: 'panel', basedir: serverDir };
     const env = deps.pathEnv !== undefined ? deps.pathEnv : process.env.PATH;
@@ -61,6 +67,7 @@ function createMariaDb(deps) {
       server: findOnPath(['mariadbd', 'mysqld'], env),
       client: findOnPath(['mariadb', 'mysql'], env),
       installDb: findOnPath(['mariadb-install-db', 'mysql_install_db'], env),
+      dump: findOnPath(['mariadb-dump', 'mysqldump'], env),
     };
     return sys.server && sys.client && sys.installDb ? { ...sys, source: 'system', basedir: null } : null;
   }
@@ -215,7 +222,7 @@ function createMariaDb(deps) {
       writeCreds({ ...readCreds(), rootPassword: password });
     }
     const args = ['--no-defaults', `--datadir=${dataDir}`, `--port=${port}`, '--bind-address=127.0.0.1', '--skip-name-resolve',
-      '--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci', '--max-connections=100', '--innodb-buffer-pool-size=128M',
+      '--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci', '--max-connections=100', `--innodb-buffer-pool-size=${bufferPoolMb(os.totalmem(), process.env.MEOW_DB_BUFFER_MB)}M`,
       `--log-error=${errorLog}`, `--pid-file=${path.join(root, 'mariadb.pid')}`];
     if (t.basedir) args.push(`--basedir=${t.basedir}`);
     log('starting MariaDB');
@@ -305,12 +312,39 @@ function createMariaDb(deps) {
     return Object.fromEntries(out.rows.map(([db, bytes, tables]) => [db, { bytes: Number(bytes), tables: Number(tables) }]));
   }
 
+  // Writes a gzip dump of every database the panel created; the servers keep running.
+  function dump(file) {
+    const t = tools();
+    if (!t || !t.dump) return Promise.reject(new Error('the dump program of MariaDB was not found'));
+    const { rootPassword, databases } = readCreds();
+    const names = Object.keys(databases);
+    names.forEach((n) => sql.ident(n));
+    const args = ['--no-defaults', '--protocol=tcp', '--host=127.0.0.1', `--port=${port}`, '--user=root', '--single-transaction', '--routines', '--events', '--hex-blob', '--default-character-set=utf8mb4', '--databases', ...names];
+    return new Promise((resolve, reject) => {
+      const proc = spawn(t.dump, args, { env: { ...process.env, MYSQL_PWD: rootPassword || '' }, stdio: ['ignore', 'pipe', 'pipe'] });
+      const out = fs.createWriteStream(file, { mode: 0o600 });
+      let err = '';
+      let code = null;
+      let written = false;
+      const done = () => {
+        if (code === null || !written) return;
+        if (code === 0) resolve(); else reject(new Error(err.trim().split('\n').slice(-1)[0] || `the dump exited with ${code}`));
+      };
+      proc.stderr.on('data', (d) => { if (err.length < 4000) err += d; });
+      proc.on('error', reject);
+      out.on('error', (e) => { proc.kill('SIGKILL'); reject(e); });
+      out.on('close', () => { written = true; done(); });
+      proc.stdout.pipe(zlib.createGzip()).pipe(out);
+      proc.on('close', (c) => { code = c === null ? 1 : c; done(); });
+    });
+  }
+
   function status() {
     const t = tools();
     return { installed: !!t, source: t ? t.source : null, running: ready, port, error: lastError, canDownload: (deps.platform || process.platform) === 'linux' && (deps.arch || process.arch) === 'x64' };
   }
 
-  return { tools, status, install, start, stop, run, asRoot, inDatabase, ensureDatabase, connection, resetPassword, dropDatabase, sizes, readCreds, dirs: { root, serverDir, dataDir } };
+  return { tools, dump, status, install, start, stop, run, asRoot, inDatabase, ensureDatabase, connection, resetPassword, dropDatabase, sizes, readCreds, dirs: { root, serverDir, dataDir } };
 }
 
-module.exports = { createMariaDb, pickRelease, DEFAULT_PORT };
+module.exports = { createMariaDb, pickRelease, bufferPoolMb, DEFAULT_PORT };

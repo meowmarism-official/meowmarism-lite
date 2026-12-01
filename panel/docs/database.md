@@ -27,4 +27,18 @@ The HTTP API reaches the same functions, see [api.md](api.md).
 
 ## Backups
 
-The panel does not back up the database yet. Its files are in the data folder under `mariadb/data`; stop the database before copying them.
+The panel backs up all its databases once a day, while the servers keep running. The newest 14 backups are kept in the data folder under `database-backups`. The **Database** menu lists them; there you can also press **Back up now** and download a backup. Only owners and people who manage users can do that, because a backup holds every database.
+
+A backup on the same machine does not help when the disk fails, so copy backups somewhere else now and then. Databases you created by hand outside the panel are not included.
+
+To restore, stop the servers that use the database and load the file with the MariaDB client as `root`. The root password is in `~/.meowmarism-db.json`:
+
+```
+gunzip -c db-<date>.sql.gz | mariadb --protocol=tcp -h127.0.0.1 -P3307 -uroot -p
+```
+
+This replaces the tables in the backup. On a panel-installed MariaDB the client is in the data folder under `mariadb/server/bin`.
+
+## Memory
+
+On hosts with 16 GB of memory or more, the database caches 512 MB, otherwise 128 MB. `MEOW_DB_BUFFER_MB` sets another size. It applies the next time the database starts.

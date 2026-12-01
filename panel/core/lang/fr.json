@@ -462,7 +462,10 @@
   "Could not save": "Enregistrement impossible",
   "Servers": "Serveurs",
   "none linked": "aucun lié",
-  "ready": "prêt"
+  "ready": "prêt",
+  "Back up now": "Sauvegarder maintenant",
+  "All databases are backed up once a day. The newest 14 backups are kept.": "Toutes les bases sont sauvegardées une fois par jour. Les 14 sauvegardes les plus récentes sont conservées.",
+  "Backup created": "Sauvegarde créée"
  },
  "patterns": [
   [

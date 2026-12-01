@@ -462,7 +462,10 @@
   "Could not save": "No se pudo guardar",
   "Servers": "Servidores",
   "none linked": "ninguno enlazado",
-  "ready": "listo"
+  "ready": "listo",
+  "Back up now": "Hacer copia ahora",
+  "All databases are backed up once a day. The newest 14 backups are kept.": "Todas las bases de datos se copian una vez al día. Se conservan las 14 copias más recientes.",
+  "Backup created": "Copia creada"
  },
  "patterns": [
   [

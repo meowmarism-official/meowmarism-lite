@@ -163,6 +163,11 @@ const DB_PAGE = MeowDatabase.mount({
   confirm: (title, message, label) => modalConfirm(title, message, label),
   status: async () => (await fetch('/api/database/status', { cache: 'no-store' })).json(),
   targets: () => [],
+  backups: {
+    list: async () => apiCall('GET', '/api/database/backups'),
+    create: () => apiCall('POST', '/api/database/backups'),
+    href: (name) => `/api/database/backups/${encodeURIComponent(name)}`,
+  },
   overview: async () => (await fetch('/api/database/overview', { cache: 'no-store' })).json(),
   api: async (target, method, sub, body) => {
     const base = target === 'shared' ? '/api/database/shared' : `/api/database/server/${encodeURIComponent(target.slice(7))}`;

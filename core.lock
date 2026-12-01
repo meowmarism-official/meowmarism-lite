@@ -1,7 +1,7 @@
 {
   "core": "meowmarism-core",
-  "version": "0.0.27",
-  "commit": "ae8698f3fce207069719b4ff0932ebefbbaad33c",
+  "version": "0.0.28",
+  "commit": "7e2e33cdffa154cf50a75ff0733f20fafdfe8d13",
   "files": [
     "LICENSE",
     "CONTRIBUTOR-AGREEMENT.md",

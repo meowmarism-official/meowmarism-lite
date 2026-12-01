@@ -1064,7 +1064,10 @@
   "Servers with the same category are grouped. Leave empty to remove it.": "Server mit derselben Kategorie werden gruppiert. Leer lassen, um sie zu entfernen.",
   "Uncategorized": "Ohne Kategorie",
   "none linked": "keine verknüpft",
-  "ready": "bereit"
+  "ready": "bereit",
+  "Back up now": "Jetzt sichern",
+  "All databases are backed up once a day. The newest 14 backups are kept.": "Alle Datenbanken werden einmal am Tag gesichert. Die neuesten 14 Sicherungen bleiben erhalten.",
+  "Backup created": "Sicherung erstellt"
  },
  "patterns": [
   [

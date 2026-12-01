@@ -405,6 +405,9 @@ const dbEngine = require('./runtime/mariadb').createMariaDb({
   }),
 });
 const dbService = require('./db-service').createDbService(dbEngine);
+const dbBackups = require('./db-backups').createDbBackups({ engine: dbEngine, dir: path.join(DATA_ROOT, 'database-backups'), log: (line) => console.log(`[db] ${line}`) });
+const checkDbBackup = () => { if (panelSettings.feature('database')) dbBackups.runDue(); };
+setInterval(checkDbBackup, 15 * 60 * 1000).unref();
 let dbHooked = false;
 
 async function startDatabase() {
@@ -1275,6 +1278,21 @@ const server = http.createServer(async (req, res) => {
   }
   if (url.pathname === '/api/database/status' && req.method === 'GET') {
     sendJson(res, 200, { ...databaseStatus(), shared: canPanel(req, 'users'), job: canPanel(req, 'update') ? dbJob : { running: dbJob.running } });
+    return;
+  }
+  // Dumps hold every database, so only owners and user managers reach them.
+  const dumpMatch = url.pathname.match(/^\/api\/database\/backups(?:\/([^/]+))?$/);
+  if (dumpMatch) {
+    if (!canPanel(req, 'users')) { sendJson(res, 403, { ok: false, error: 'not allowed' }); return; }
+    if (req.method === 'GET' && !dumpMatch[1]) { sendJson(res, 200, { ok: true, ...dbBackups.status(), backups: dbBackups.list() }); return; }
+    if (req.method === 'POST' && !dumpMatch[1]) {
+      try { sendJson(res, 200, { ok: true, backup: await dbBackups.create() }); } catch (err) { sendJson(res, 409, { ok: false, error: err.message }); }
+      return;
+    }
+    const file = req.method === 'GET' && dbBackups.file(safeDecode(dumpMatch[1] || ''));
+    if (!file) { sendJson(res, 404, { ok: false, error: 'not found' }); return; }
+    res.writeHead(200, { 'Content-Type': 'application/gzip', 'Content-Disposition': `attachment; filename="${path.basename(file)}"`, 'Cache-Control': 'no-store' });
+    fs.createReadStream(file).pipe(res);
     return;
   }
   if (url.pathname === '/api/database/enable' && req.method === 'POST') {

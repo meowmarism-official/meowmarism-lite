@@ -79,6 +79,17 @@ test('against a real MariaDB: databases, users, tables and rows', { skip: real ?
     const sizes = await db.sizes();
     assert.ok(sizes.srv_a.tables === 1 && sizes.network.tables === 1);
 
+    const dumpFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'mdump-')), 'all.sql.gz');
+    await db.dump(dumpFile);
+    const dumped = require('zlib').gunzipSync(fs.readFileSync(dumpFile)).toString('utf8');
+    assert.match(dumped, /CREATE TABLE `players`/);
+    assert.match(dumped, /CREATE TABLE `shared`/);
+    assert.match(dumped, /-- Dump completed/);
+    await db.asRoot('DROP TABLE srv_a.players');
+    const client = require('child_process').spawnSync(db.tools().client, ['--no-defaults', '--protocol=tcp', '--host=127.0.0.1', '--port=33907', '--user=root'], { input: dumped, env: { ...process.env, MYSQL_PWD: db.readCreds().rootPassword } });
+    assert.strictEqual(client.status, 0, String(client.stderr));
+    assert.deepStrictEqual((await db.inDatabase('srv_a', sql.selectRows('players'))).rows, [['2', 'Alex', null]]);
+
     const before = db.connection('srv_a').password;
     const after = await db.resetPassword('srv_a');
     assert.notStrictEqual(after.password, before);
