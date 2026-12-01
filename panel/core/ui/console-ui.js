@@ -10,7 +10,7 @@
           <div class="console-toolbar"><div class="console-filter-row"><span class="hint"><span id="lineCount">0 lines</span></span><button class="filter-chip active" data-console-kind="all">All</button><button class="filter-chip" data-console-kind="warn">Warn</button><button class="filter-chip" data-console-kind="error">Error</button><button class="filter-chip" data-console-kind="chat">Chat</button><button class="filter-chip" data-console-kind="player">Players</button><button class="filter-chip" data-console-kind="command">Commands</button></div><div class="console-tools"><input class="search" id="consoleSearch" placeholder="Filter console" autocomplete="off"><button class="tool" id="btnRegex">Regex</button><button class="tool" id="btnPauseConsole">Pause</button><button class="tool active" id="btnAutoscroll">Autoscroll</button><button class="tool" id="btnClear">Clear</button>${download}</div></div>
           <div class="console-paused" id="consolePaused"><span id="consolePausedText">Console paused</span><button class="tool" id="btnResumeConsole">Resume</button></div>
           <div id="console"><div class="console-line system" id="consoleEmpty">--- waiting for console output ---</div></div>
-          <div class="command"><div class="quick-row"><button class="quick" data-command="list">list</button><button class="quick" data-command="save-all">save-all</button><button class="quick" data-command="whitelist list">whitelist list</button><button class="quick" data-command="tps">tps</button><button class="quick" data-command="help">help</button></div><div class="cmd-area"><div class="cmd-suggest" id="cmdSuggest" role="listbox" aria-label="Command suggestions"><div class="cmd-suggest-head"><span id="cmdSuggestTitle">Suggestions</span><span id="cmdSuggestCount"></span></div><div class="cmd-suggest-list" id="cmdSuggestList"></div></div><div class="cmd-row"><div class="cmd-input-wrap"><span class="prompt">&gt;</span><input class="cmd-input" id="cmdInput" placeholder="Server command" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-controls="cmdSuggest"></div><button class="btn primary" id="btnSend">Send</button></div><div class="cmd-hint"><kbd>↑</kbd><kbd>↓</kbd> select · <kbd>Tab</kbd> complete · <kbd>Enter</kbd> send · <kbd>Esc</kbd> close</div></div></div>
+          <div class="command"><div class="quick-row"><button class="quick" data-command="list">list</button><button class="quick" data-command="save-all">save-all</button><button class="quick" data-command="whitelist list">whitelist list</button><button class="quick" data-command="tps">tps</button><button class="quick" data-command="help">help</button></div><div class="cmd-area"><div class="cmd-suggest" id="cmdSuggest" role="listbox" aria-label="Command suggestions"><div class="cmd-suggest-head"><span id="cmdSuggestTitle">Suggestions</span><span id="cmdSuggestCount"></span></div><div class="cmd-suggest-list" id="cmdSuggestList"></div></div><div class="cmd-row"><div class="cmd-input-wrap"><span class="prompt">&gt;</span><input class="cmd-input" id="cmdInput" placeholder="Server command" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-controls="cmdSuggest"></div><button class="btn primary" id="btnSend">Send</button></div><div class="cmd-hint"><kbd>↑</kbd><kbd>↓</kbd> history or suggestions · <kbd>Tab</kbd> complete · <kbd>Enter</kbd> send · <kbd>Esc</kbd> close · <kbd>Ctrl</kbd>+<kbd>Space</kbd> all commands</div></div></div>
         </div>
       `;
 
@@ -124,8 +124,10 @@ const COMMON_ITEMS = ['minecraft:diamond','minecraft:diamond_sword','minecraft:d
 const COMMON_EFFECTS = ['minecraft:speed','minecraft:haste','minecraft:strength','minecraft:regeneration','minecraft:resistance','minecraft:night_vision','minecraft:invisibility','minecraft:slow_falling','minecraft:water_breathing'];
 const GAMERULES = ['doDaylightCycle','doWeatherCycle','doMobSpawning','doMobLoot','doEntityDrops','keepInventory','mobGriefing','naturalRegeneration','showDeathMessages','announceAdvancements','commandBlockOutput','disableRaids','doFireTick','doInsomnia','doImmediateRespawn','doPatrolSpawning','doTraderSpawning','fallDamage','fireDamage','freezeDamage','playersSleepingPercentage','randomTickSpeed','spawnRadius'];
 let commandSuggestions = [];
-let commandSuggestionIndex = 0;
+let commandSuggestionIndex = -1;
+const HISTORY_KEY = `meow.consoleHistory:${location.pathname.split('/').slice(0, 3).join('/')}`;
 let commandHistory = [];
+try { commandHistory = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]').filter((x) => typeof x === 'string'); } catch (_) { /* storage unavailable */ }
 let commandHistoryIndex = -1;
 let commandHistoryDraft = '';
 
@@ -239,18 +241,18 @@ function suggestionTitle(ctx, list) {
   if (!ctx.command) return list.some((x) => x.kind === 'history') ? 'Recent commands' : 'Commands';
   const def = COMMAND_BY_NAME.get(ctx.command); return def ? def.usage : `${ctx.command} arguments`;
 }
-function renderCommandSuggestions({ resetIndex = false } = {}) {
-  if (document.activeElement !== cmdInput || cmdInput.disabled) return hideCommandSuggestions();
+function renderCommandSuggestions({ resetIndex = false, force = false } = {}) {
+  if (document.activeElement !== cmdInput || cmdInput.disabled || (!force && !cmdInput.value.trim())) return hideCommandSuggestions();
   const { ctx, list } = buildCommandSuggestions(); commandSuggestions = list;
-  if (resetIndex) commandSuggestionIndex = 0;
-  commandSuggestionIndex = Math.max(0, Math.min(commandSuggestionIndex, Math.max(0, list.length - 1)));
+  if (resetIndex) commandSuggestionIndex = -1;
+  commandSuggestionIndex = Math.max(-1, Math.min(commandSuggestionIndex, list.length - 1));
   if (!list.length) return hideCommandSuggestions();
   $('cmdSuggestTitle').textContent = suggestionTitle(ctx, list); $('cmdSuggestCount').textContent = `${list.length}`;
   cmdSuggestList.innerHTML = list.map((item, i) => `<button type="button" class="cmd-suggest-item ${i === commandSuggestionIndex ? 'active' : ''}" data-suggest-index="${i}" role="option" aria-selected="${i === commandSuggestionIndex}"><span class="cmd-suggest-main">${esc(item.value)}</span><span class="cmd-suggest-kind">${esc(item.kind)}</span><span class="cmd-suggest-desc">${esc(item.description || '')}</span></button>`).join('');
   cmdSuggest.classList.add('open'); cmdInput.setAttribute('aria-expanded', 'true');
 }
 function hideCommandSuggestions() { commandSuggestions = []; cmdSuggest.classList.remove('open'); cmdSuggestList.innerHTML = ''; cmdInput.setAttribute('aria-expanded', 'false'); }
-function acceptCommandSuggestion(index = commandSuggestionIndex) {
+function acceptCommandSuggestion(index = Math.max(0, commandSuggestionIndex)) {
   const item = commandSuggestions[index]; if (!item) return false;
   const ctx = commandContext();
   if (item.whole) {
@@ -262,11 +264,12 @@ function acceptCommandSuggestion(index = commandSuggestionIndex) {
   const needsSpace = !after.startsWith(' ') && !after.startsWith('	');
   cmdInput.value = before + insert + (needsSpace ? ' ' : '') + after;
   const caret = before.length + insert.length + (needsSpace ? 1 : 0);
-  cmdInput.setSelectionRange(caret, caret); commandSuggestionIndex = 0; renderCommandSuggestions({ resetIndex:true }); return true;
+  cmdInput.setSelectionRange(caret, caret); renderCommandSuggestions({ resetIndex:true }); return true;
 }
 function selectCommandSuggestion(delta) {
   if (!commandSuggestions.length) return false;
-  commandSuggestionIndex = (commandSuggestionIndex + delta + commandSuggestions.length) % commandSuggestions.length;
+  const count = commandSuggestions.length;
+  commandSuggestionIndex = commandSuggestionIndex < 0 ? (delta > 0 ? 0 : count - 1) : (commandSuggestionIndex + delta + count) % count;
   renderCommandSuggestions();
   cmdSuggestList.querySelector('.cmd-suggest-item.active')?.scrollIntoView({ block:'nearest' }); return true;
 }
@@ -275,7 +278,7 @@ function navigateCommandHistory(delta) {
   if (commandHistoryIndex === -1) { commandHistoryDraft = cmdInput.value; commandHistoryIndex = commandHistory.length; }
   commandHistoryIndex = Math.max(0, Math.min(commandHistory.length, commandHistoryIndex + delta));
   cmdInput.value = commandHistoryIndex === commandHistory.length ? commandHistoryDraft : commandHistory[commandHistoryIndex];
-  cmdInput.setSelectionRange(cmdInput.value.length, cmdInput.value.length); renderCommandSuggestions({ resetIndex:true }); return true;
+  cmdInput.setSelectionRange(cmdInput.value.length, cmdInput.value.length); hideCommandSuggestions(); return true;
 }
 
 function classifyConsoleClient(text) {
@@ -349,17 +352,17 @@ async function sendCmd(cmd) {
     await cfg.send(cmd);
     if (commandHistory.at(-1) !== cmd) commandHistory.push(cmd);
     if (commandHistory.length > 100) commandHistory = commandHistory.slice(-100);
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(commandHistory)); } catch (_) { /* storage unavailable */ }
     commandHistoryIndex = -1; commandHistoryDraft = ''; cmdInput.value = ''; hideCommandSuggestions();
   } catch (e) { appendLine(`--- command failed: ${e.message} ---`); }
 }
-$('btnSend').onclick = () => sendCmd(cmdInput.value);
-cmdInput.addEventListener('input', () => { commandHistoryIndex = -1; commandSuggestionIndex = 0; renderCommandSuggestions({ resetIndex:true }); });
-cmdInput.addEventListener('focus', () => renderCommandSuggestions({ resetIndex:true }));
+$('btnSend').onclick = () => { sendCmd(cmdInput.value); cmdInput.focus(); };
+cmdInput.addEventListener('input', () => { commandHistoryIndex = -1; renderCommandSuggestions({ resetIndex:true }); });
 cmdInput.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== cmdInput) hideCommandSuggestions(); }, 100));
-cmdInput.addEventListener('click', () => renderCommandSuggestions());
-cmdInput.addEventListener('keyup', (e) => { if (!['ArrowUp','ArrowDown','Tab','Escape','Enter'].includes(e.key)) renderCommandSuggestions(); });
 cmdInput.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowUp') {
+  if (e.ctrlKey && e.code === 'Space') {
+    e.preventDefault(); renderCommandSuggestions({ resetIndex:true, force:true });
+  } else if (e.key === 'ArrowUp') {
     if (cmdSuggest.classList.contains('open') && commandSuggestions.length) { e.preventDefault(); selectCommandSuggestion(-1); }
     else if (navigateCommandHistory(-1)) e.preventDefault();
   } else if (e.key === 'ArrowDown') {
@@ -370,12 +373,29 @@ cmdInput.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     hideCommandSuggestions();
   } else if (e.key === 'Enter') {
-    e.preventDefault(); sendCmd(cmdInput.value);
+    e.preventDefault();
+    if (commandSuggestionIndex >= 0 && commandSuggestions.length) acceptCommandSuggestion(); else sendCmd(cmdInput.value);
   }
 });
 cmdSuggestList.addEventListener('mousemove', (e) => { const b = e.target.closest('[data-suggest-index]'); if (!b) return; const i = Number(b.dataset.suggestIndex); if (Number.isFinite(i) && i !== commandSuggestionIndex) { commandSuggestionIndex = i; renderCommandSuggestions(); } });
 cmdSuggestList.addEventListener('mousedown', (e) => { const b = e.target.closest('[data-suggest-index]'); if (!b) return; e.preventDefault(); const i = Number(b.dataset.suggestIndex); if (Number.isFinite(i)) acceptCommandSuggestion(i); cmdInput.focus(); });
 quickButtons.forEach((b) => b.onclick = () => sendCmd(b.dataset.command));
+
+const shell = cfg.el.querySelector('.console-shell');
+function fit() {
+  if (!shell.offsetParent) return;
+  const height = `${Math.max(320, Math.floor(window.innerHeight - shell.getBoundingClientRect().top - window.scrollY - 12))}px`;
+  if (shell.style.height !== height) shell.style.height = height;
+  if (autoscroll) consoleEl.scrollTop = consoleEl.scrollHeight;
+}
+window.addEventListener('resize', fit);
+if (window.ResizeObserver) new ResizeObserver(() => requestAnimationFrame(fit)).observe(shell.parentElement);
+// Typing anywhere on the console page goes into the command line.
+document.addEventListener('keydown', (e) => {
+  if (!shell.offsetParent || cmdInput.disabled || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1 || e.key === ' ' || e.key === '/') return;
+  if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+  cmdInput.focus();
+});
 
     return {
       appendLine, mergeConsoleSnapshot,
@@ -386,7 +406,7 @@ quickButtons.forEach((b) => b.onclick = () => sendCmd(b.dataset.command));
       reset() { consoleEl.innerHTML = ''; consoleSeen.clear(); receivedConsoleSeq.clear(); totalLines = 0; contiguousConsoleSeq = 0; highestConsoleSeq = 0; consoleClearSeq = 0; },
       setEnabled(on) { cmdInput.disabled = !on; $('btnSend').disabled = !on; quickButtons.forEach((b) => { b.disabled = !on; }); if (!on) hideCommandSuggestions(); },
       focusSearch() { search.focus(); },
-      scrollToEnd() { if (autoscroll) consoleEl.scrollTop = consoleEl.scrollHeight; },
+      scrollToEnd() { window.scrollTo(0, 0); fit(); if (autoscroll) consoleEl.scrollTop = consoleEl.scrollHeight; },
       focus() { cmdInput.focus(); },
       refreshSuggestions() { if (document.activeElement === cmdInput) renderCommandSuggestions(); },
     };

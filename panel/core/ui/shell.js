@@ -47,6 +47,10 @@
       <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
       <span class="side-label">System</span>
     </button>
+    <button class="side-item" data-page="docs" id="navDocs" style="display:${cfg.docs ? '' : 'none'}" title="Docs">
+      <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <span class="side-label">Docs</span>
+    </button>
     <button class="side-item" data-page="update" id="navUpdate" title="Update">
       <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
       <span class="side-label">Update</span>
@@ -145,7 +149,8 @@
     <div id="optionalRoot"></div>
   </section>`);
     cfg.pagesEl.insertAdjacentHTML('beforeend', `  <section class="page" id="page-api"><div id="apiRoot"></div></section>
-  <section class="page" id="page-database"><div id="databaseRoot"></div></section>`);
+  <section class="page" id="page-database"><div id="databaseRoot"></div></section>
+  <section class="page" id="page-docs"><div id="docsRoot"></div></section>`);
 
     async function visitExternal(url, what) {
       if (await cfg.confirm('Leave this panel?', `Do you want to visit ${what}? This opens in a new tab.`, 'Visit')) window.open(url, '_blank', 'noopener');
@@ -157,7 +162,7 @@
     });
     if (cfg.onLogout) $('navLogout').addEventListener('click', cfg.onLogout);
 
-    const PAGES = ['server', 'users', 'api', 'database', 'settings', 'system', 'update'];
+    const PAGES = ['server', 'users', 'api', 'database', 'settings', 'system', 'docs', 'update'];
     // Optional features (API, database) only show their menu while they are switched on.
     let features = { loaded: false, api: false, database: false };
     const featureOff = (page) => features.loaded && ((page === 'api' && !features.api) || (page === 'database' && !features.database));
@@ -177,7 +182,7 @@
     }
     const system = cfg.urls.system && window.MeowSystem ? MeowSystem.mount({ el: $('systemRoot'), load: async () => (await fetch(cfg.urls.system)).json(), t, esc }) : null;
     function showPage(page, { push = true } = {}) {
-      if (!PAGES.includes(page) || featureOff(page) || ((page === 'users' || page === 'api' || page === 'database' || page === 'settings' || page === 'system') && (!panel.users || (page === 'system' && !system)))) page = 'server';
+      if (!PAGES.includes(page) || (page === 'docs' && !cfg.docs) || featureOff(page) || ((page === 'users' || page === 'api' || page === 'database' || page === 'settings' || page === 'system') && (!panel.users || (page === 'system' && !system)))) page = 'server';
       document.querySelectorAll('.side-item[data-page]').forEach((b) => b.classList.toggle('active', b.dataset.page === page));
       document.querySelectorAll('.page').forEach((p) => p.classList.toggle('active', p.id === `page-${page}`));
       if (cfg.paths && push && location.pathname !== cfg.paths[page]) history.pushState({}, '', cfg.paths[page]);

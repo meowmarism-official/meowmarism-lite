@@ -1,7 +1,7 @@
 {
   "core": "meowmarism-core",
-  "version": "0.0.26",
-  "commit": "2b8b45fa1b0d2550ddc45a8adfcf4920ae8bd764",
+  "version": "0.0.27",
+  "commit": "ae8698f3fce207069719b4ff0932ebefbbaad33c",
   "files": [
     "LICENSE",
     "CONTRIBUTOR-AGREEMENT.md",
@@ -66,6 +66,8 @@
     "panel/core/ui/database-ui.js",
     "panel/core/ui/diagnostics-ui.css",
     "panel/core/ui/diagnostics-ui.js",
+    "panel/core/ui/docs-ui.css",
+    "panel/core/ui/docs-ui.js",
     "panel/core/ui/events-ui.js",
     "panel/core/ui/files-ui.css",
     "panel/core/ui/files-ui.js",

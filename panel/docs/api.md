@@ -162,6 +162,8 @@ event: server.ready
 data: {"id":12,"at":1768650000000,"type":"server.ready","instance":"survival"}
 ```
 
+Webhooks receive the events of every instance, so managing them needs a token that is not limited to instances.
+
 Webhooks send the same JSON as a `POST`:
 
 | | Body | Scope |

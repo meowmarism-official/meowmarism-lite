@@ -91,7 +91,7 @@
     function render() {
       if (!state) { cfg.el.innerHTML = ''; return; }
       if (!state.ready) {
-        cfg.el.innerHTML = `<div class="card"><div class="card-title">${esc(t('Network'))}</div><p class="hint" style="margin:0">${esc(t('Start the proxy once so it creates its configuration, then come back.'))}</p></div>`;
+        cfg.el.innerHTML = `<div class="net-page"><div class="card"><div class="card-title">${esc(t('Network'))}</div><p class="hint" style="margin:0">${esc(t('Start the proxy once so it creates its configuration, then come back.'))}</p></div></div>`;
         return;
       }
       const names = [...draft.linked];

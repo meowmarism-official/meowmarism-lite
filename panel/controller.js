@@ -1250,6 +1250,15 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  const docMatch = req.method === 'GET' && /^\/api\/docs(?:\/([a-z0-9-]+))?$/.exec(url.pathname);
+  if (docMatch) {
+    const topics = JSON.parse(fs.readFileSync(path.join(__dirname, 'docs', 'index.json'), 'utf8'));
+    if (!docMatch[1]) { sendJson(res, 200, { topics }); return; }
+    if (!topics.some((x) => x.slug === docMatch[1])) { sendJson(res, 404, { ok: false, error: 'not found' }); return; }
+    res.writeHead(200, { 'Content-Type': 'text/markdown; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(fs.readFileSync(path.join(__dirname, 'docs', `${docMatch[1]}.md`)));
+    return;
+  }
   if (url.pathname === '/api/features' && req.method === 'GET') {
     sendJson(res, 200, { api: panelSettings.feature('api'), database: panelSettings.feature('database') });
     return;
@@ -1416,7 +1425,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  if (['/', '/server', '/users', '/api', '/database', '/update', '/settings', '/system'].includes(url.pathname) && req.method === 'GET') {
+  if (['/', '/server', '/users', '/api', '/database', '/docs', '/update', '/settings', '/system'].includes(url.pathname) && req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(fs.readFileSync(path.join(__dirname, 'controller.html')));
     return;

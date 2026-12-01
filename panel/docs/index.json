@@ -1,0 +1,10 @@
+[
+  { "slug": "getting-started", "title": "Getting started" },
+  { "slug": "servers", "title": "Servers" },
+  { "slug": "proxy", "title": "Proxy and network" },
+  { "slug": "database", "title": "Database" },
+  { "slug": "accounts", "title": "Accounts and permissions" },
+  { "slug": "api", "title": "HTTP API" },
+  { "slug": "updating", "title": "Updating" },
+  { "slug": "troubleshooting", "title": "Troubleshooting" }
+]

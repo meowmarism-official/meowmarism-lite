@@ -6,7 +6,7 @@ Switch it on under **Update → Optional features → Database**. The panel down
 
 - It listens on **127.0.0.1 only**, port 3307 (`MEOW_DB_PORT` changes it). Only programs on the same machine can connect.
 - The panel keeps one internal account. Every database gets its own user with rights on that database only.
-- Switching it off stops the database and keeps all data.
+- Once MariaDB is installed and the feature is on, it stays on and cannot be switched off.
 
 ## Two kinds of databases
 

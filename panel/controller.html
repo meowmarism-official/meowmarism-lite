@@ -12,12 +12,14 @@
 <link rel="stylesheet" href="/core/ui/api-ui.css">
 <link rel="stylesheet" href="/core/ui/database-ui.css">
 <link rel="stylesheet" href="/core/ui/network-ui.css">
+<link rel="stylesheet" href="/core/ui/docs-ui.css">
 <link rel="stylesheet" href="/core/ui/modpack-ui.css">
 <script src="/i18n.js"></script>
 <script src="/core/ui/loaders.js"></script>
 <script src="/core/ui/instances-ui.js"></script>
 <script src="/core/ui/system-ui.js"></script>
 <script src="/core/ui/shell.js"></script>
+<script src="/core/ui/docs-ui.js"></script>
 <script src="/core/ui/api-ui.js"></script>
 <script src="/core/ui/database-ui.js"></script>
 <script src="/core/ui/wizard-ui.js"></script>
@@ -120,12 +122,18 @@ const SHELL = MeowShell.mount({
   updateHint: 'Updating stops running servers briefly, installs the newest release, and starts the ones that were running again.',
   api: true,
   database: true,
-  paths: { server: '/server', users: '/users', api: '/api', database: '/database', settings: '/settings', system: '/system', update: '/update' },
+  docs: true,
+  paths: { server: '/server', users: '/users', api: '/api', database: '/database', settings: '/settings', system: '/system', docs: '/docs', update: '/update' },
   urls: { features: '/api/features', version: '/api/version', update: '/api/update', updateStatus: '/api/update-status', settings: '/api/settings', system: '/api/system-info' },
   t: window.t, esc,
   confirm: (title, message, label) => modalConfirm(title, message, label),
   pagesEl: document.querySelector('.wrap'),
-  onPage: (page) => { if (page === 'users') loadUsers(); if (page === 'update') API_TOGGLE.load(); if (page === 'api') API_UI.load(); if (page === 'database') DB_PAGE.load(); },
+  onPage: (page) => { if (page === 'users') loadUsers(); if (page === 'update') API_TOGGLE.load(); if (page === 'api') API_UI.load(); if (page === 'database') DB_PAGE.load(); if (page === 'docs') DOCS.load(); },
+});
+const DOCS = MeowDocs.mount({
+  el: $('docsRoot'),
+  list: async () => (await fetch('/api/docs')).json(),
+  read: async (slug) => { const r = await fetch(`/api/docs/${slug}`); if (!r.ok) throw new Error(); return r.text(); },
 });
 
 // --- optional HTTP API (Update > Optional features) ---

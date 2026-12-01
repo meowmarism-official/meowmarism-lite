@@ -104,11 +104,11 @@
 
     function render() {
       const blocked = notReady();
-      if (blocked) { cfg.el.innerHTML = blocked; return; }
+      if (blocked) { cfg.el.innerHTML = `<div class="db-page">${blocked}</div>`; return; }
       const tabs = (ov ? overviewCard() : '') + (!ov && targets.length > 1 ? `<div class="db-tabs">${targets.map((x) => `<button class="btn small${x.id === target ? ' primary' : ''}" data-target="${esc(x.id)}">${esc(t(x.label))}</button>`).join('')}</div>` : '');
-      if (!view.overview) { cfg.el.innerHTML = `${tabs}<div class="hint">${esc(t('Loading...'))}</div>`; wire(); return; }
+      if (!view.overview) { cfg.el.innerHTML = `<div class="db-page">${tabs}<div class="hint">${esc(t('Loading...'))}</div></div>`; wire(); return; }
       if (!view.overview.exists) {
-        cfg.el.innerHTML = `${tabs}<div class="card"><div class="card-title">${esc(t('Database'))}</div><p class="hint">${esc(t('There is no database here yet.'))}</p><button class="btn primary" id="dbCreate">${esc(t('Create database'))}</button></div>`;
+        cfg.el.innerHTML = `<div class="db-page">${tabs}<div class="card"><div class="card-title">${esc(t('Database'))}</div><p class="hint">${esc(t('There is no database here yet.'))}</p><button class="btn primary" id="dbCreate">${esc(t('Create database'))}</button></div></div>`;
         wire();
         return;
       }
